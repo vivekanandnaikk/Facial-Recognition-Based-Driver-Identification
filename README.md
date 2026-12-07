@@ -1,315 +1,284 @@
-# Facial Recognition-Based Driver Identification in ADAS
+# Facial Recognition-Based Driver Identification for ADAS
 
-![Project](https://img.shields.io/badge/Domain-Automotive%20Embedded%20Systems-blue)
-![Python](https://img.shields.io/badge/Language-Python-yellow)
-![Embedded C](https://img.shields.io/badge/Language-Embedded%20C-green)
-![Platform](https://img.shields.io/badge/Platform-Raspberry%20Pi%205-red)
-![Microcontroller](https://img.shields.io/badge/Controller-STM32-orange)
+**Internship project:** Real-time driver identification and authentication using facial recognition, with a Raspberry Pi 5 for biometric processing and an STM32 for UART-based embedded control.
+
+> **Repository status — documentation and project foundation.** This repository currently contains only documentation; it does not yet include Python source, facial images, enrollment data, STM32 firmware, model files, or a tested dependency manifest.
+
+<p align="center">
+  <img src="https://img.shields.io/badge/status-documentation%20foundation-blue" alt="Project status: documentation foundation" />
+  <img src="https://img.shields.io/badge/task-driver%20identification-0f766e" alt="Task: driver identification" />
+  <img src="https://img.shields.io/badge/platform-Raspberry%20Pi%205-c51a4a" alt="Platform: Raspberry Pi 5" />
+  <img src="https://img.shields.io/badge/controller-STM32-03234b" alt="Controller: STM32" />
+</p>
 
 ## Overview
 
-The **Facial Recognition-Based Driver Identification in ADAS** project aims to develop a real-time facial authentication system for identifying authorized drivers in automotive environments.
+This project proposes a real-time facial authentication system for identifying authorized drivers in automotive environments. A USB camera captures the driver's face, while OpenCV performs image acquisition and processing and Dlib-based facial recognition extracts and compares facial encodings against a locally stored set of authorized profiles.
 
-The system uses a USB webcam connected to a Raspberry Pi 5 to capture the driver's face. OpenCV handles image acquisition and processing, while the Dlib-based face-recognition library performs facial encoding and matching against pre-registered driver profiles.
-
-After authentication, the Raspberry Pi communicates the recognition result to an STM32 microcontroller through UART. The STM32 acts as the embedded control unit and responds to the received authentication status.
-
-This project demonstrates the integration of computer vision, biometric authentication, embedded systems, and serial communication for automotive applications.
+After authentication, the Raspberry Pi 5 communicates the result to an STM32 microcontroller through UART. The STM32 receives the status and can perform a corresponding control action, such as enabling an indicator or generating an alert. The design demonstrates the integration of computer vision, biometric authentication, embedded systems, and serial communication for ADAS applications.
 
 ## Objectives
 
 - Develop a real-time facial recognition system for driver identification.
-- Authenticate authorized drivers using pre-registered facial data.
-- Implement image processing and face recognition using Python, OpenCV, and Dlib.
-- Establish UART communication between Raspberry Pi 5 and STM32.
-- Use an STM32 microcontroller for embedded control and response handling.
-- Explore a cost-effective driver authentication solution for ADAS applications.
+- Authenticate authorized drivers using pre-enrolled facial encodings.
+- Use OpenCV and Dlib for face detection and facial feature processing.
+- Establish reliable UART communication between Raspberry Pi 5 and STM32.
+- Use an STM32 microcontroller for embedded response handling.
+- Explore a cost-effective driver-authentication prototype for automotive applications.
+- Document setup, limitations, biometric privacy considerations, and reproducibility requirements.
 
-## System Architecture
+## Problem and motivation
 
-The project follows a hybrid embedded architecture in which the Raspberry Pi handles computationally intensive image processing and the STM32 handles control operations.
+Traditional vehicle access mechanisms may rely on shared keys or credentials and do not establish that a specific authorized person is present. A camera-based system can add an identity check before an automotive subsystem performs a personalized or access-control action.
 
-```text
-             USB WEBCAM
-                  |
-                  v
-          RASPBERRY PI 5
-                  |
-          Live Video Capture
-                  |
-                  v
-          OPENCV PROCESSING
-                  |
-                  v
-         FACE RECOGNITION
-          (Dlib / Python)
-                  |
-                  v
-       DRIVER AUTHENTICATION
-                  |
-                  v
-          UART COMMUNICATION
-                  |
-                  v
-          STM32 MICROCONTROLLER
-                  |
-                  v
-          EMBEDDED CONTROL
-                  |
-          +-------+-------+
-          |               |
-          v               v
-     ACCESS GRANTED   ALERT / DENIED
+This repository presents an embedded, edge-oriented concept: the Raspberry Pi performs image processing and recognition, while the STM32 provides a separate microcontroller-domain response. The prototype is intended for education and research, not safety-critical vehicle control or certified security deployment.
+
+## Features described by the project brief
+
+The items below describe the intended project scope and are **not verified implementations** in the current repository.
+
+- Live USB-camera acquisition on Raspberry Pi 5.
+- OpenCV-based face detection and image processing.
+- Dlib-based facial encoding extraction and matching.
+- Enrollment of authorized driver profiles.
+- Authorized/unauthorized authentication result generation.
+- UART transmission of authentication status to STM32.
+- STM32 GPIO or indicator response based on received status.
+- Documented hardware, software, protocol, and future-integration considerations.
+
+## Architecture and processing workflow
+
+The diagram summarizes the proposed architecture. It does **not** imply that these modules are currently implemented in this repository.
+
+```mermaid
+flowchart LR
+    A[USB camera] --> B[Raspberry Pi 5]
+    B --> C[Live frame capture]
+    C --> D[OpenCV processing]
+    D --> E[Dlib face encoding]
+    F[Stored authorized encodings] --> G[Face matching]
+    E --> G
+    G --> H{Authorized?}
+    H -->|Yes| I[AUTH 1]
+    H -->|No| J[AUTH 0]
+    I --> K[UART]
+    J --> K
+    K --> L[STM32 MCU]
+    L --> M[Embedded control / alert]
 ```
 
-## Working Principle
+### System at a glance
 
-### 1. Image Acquisition
-A USB webcam connected to the Raspberry Pi continuously captures the driver's face.
+- **Edge compute:** Raspberry Pi 5 runs Python, image processing, and facial matching.
+- **Imaging:** A USB webcam supplies live facial frames.
+- **Recognition:** OpenCV handles image acquisition and processing; Dlib-based libraries produce and compare facial encodings.
+- **Communication:** Raspberry Pi sends authentication status over UART to the STM32.
+- **Control:** STM32 interprets the status and performs a configured embedded response.
 
-### 2. Face Detection
-OpenCV processes the captured video frames and identifies facial regions.
+## Methodology
 
-### 3. Face Recognition
-The Dlib-based face-recognition library extracts facial encodings and compares them with stored encodings of authorized drivers.
+1. **Capture:** Acquire live frames from a USB camera connected to the Raspberry Pi.
+2. **Detect:** Locate facial regions in each frame using OpenCV and the selected detection pipeline.
+3. **Enroll:** Create facial encodings from clear images belonging to each authorized driver.
+4. **Match:** Compare the detected face encoding against stored authorized encodings using a defined distance threshold.
+5. **Authenticate:** Classify the input as authorized or unauthorized based on matching confidence.
+6. **Transmit:** Send a short status message over UART from Raspberry Pi to STM32.
+7. **Respond:** Have the STM32 interpret the message and activate an indicator or alert.
+8. **Evaluate:** Measure accuracy, false acceptance, false rejection, latency, and UART reliability under documented conditions.
 
-### 4. Driver Authentication
-The system determines whether the detected face matches an authorized driver profile.
+## Hardware requirements
 
-### 5. UART Communication
-The Raspberry Pi transmits the authentication result to the STM32 microcontroller using UART serial communication.
-
-### 6. Embedded Control
-The STM32 receives the authentication status and performs the corresponding control action, such as activating an indicator or generating an alert.
-
-## Hardware Requirements
-
-| Component | Purpose |
+| Component | Proposed purpose |
 |---|---|
-| Raspberry Pi 5 | Image processing and face recognition |
-| USB Webcam | Live facial image acquisition |
-| STM32 Microcontroller | Embedded control and response handling |
-| MicroSD Card | Raspberry Pi OS and data storage |
-| Power Supply | Hardware operation |
-| UART Connections | Communication between processors |
+| Raspberry Pi 5 | Live image acquisition, processing, and face recognition |
+| USB webcam | Facial image capture |
+| STM32 microcontroller | UART reception and embedded control response |
+| MicroSD card | Raspberry Pi OS and application storage |
+| Power supply | Power for Raspberry Pi, camera, and controller |
+| UART connections | Serial communication between Raspberry Pi and STM32 |
+| LEDs or indicators | Visual authorized/unauthorized response |
 
-## Software Requirements
+## Software requirements
 
-| Software / Technology | Application |
+| Software or technology | Proposed application |
 |---|---|
-| Python | Face recognition application |
+| Python | Face enrollment and authentication application |
 | Embedded C | STM32 firmware |
-| OpenCV | Image processing and face detection |
-| Dlib | Facial feature processing |
-| Face Recognition Library | Facial encoding and matching |
+| OpenCV | Camera capture and image processing |
+| Dlib | Facial landmark and encoding support |
+| Face-recognition library | Enrollment and facial matching |
 | NumPy | Numerical operations |
 | PySerial | UART communication |
-| Raspberry Pi OS (64-bit) | Raspberry Pi environment |
+| Raspberry Pi OS 64-bit | Raspberry Pi environment |
 | STM32CubeIDE | STM32 firmware development |
-| STM32CubeMX | Peripheral configuration |
+| STM32CubeMX | STM32 peripheral configuration |
 
-## Project Structure
+## Repository structure
 
 ```text
-Facial-Recognition-Based-Driver-Identification-in-ADAS/
-│
+.
 ├── README.md
-│
-├── raspberry_pi/
-│   ├── enroll.py
-│   ├── face_auth.py
-│   ├── requirements.txt
-│   └── known_faces/
-│       └── person_name/
-│           └── face.jpg
-│
-├── stm32/
-│   ├── Core/
-│   │   ├── Inc/
-│   │   │   └── main.h
-│   │   └── Src/
-│   │       └── main.c
-│   │
-│   └── STM32_SETUP.md
-│
-├── docs/
-│   ├── system_architecture.png
-│   ├── hardware_setup.png
-│   └── project_flowchart.png
-│
 └── .gitignore
 ```
 
-## Installation and Setup
+No source modules, notebooks, facial images, enrollment files, STM32 firmware, screenshots, or model assets are currently included. Those files should be added only when they exist and can be described and tested.
 
-### Raspberry Pi Setup
+## Setup and execution
 
-Update the Raspberry Pi:
+### Current repository
+
+There is currently no runnable project source or dependency manifest in this repository. Therefore, no project-specific install or execution command is claimed here.
+
+Do not add enrollment or authentication scripts to this README unless their names and behavior match files that are actually present in the repository.
+
+### Proposed Raspberry Pi environment
+
+The following is an outline for future implementation and has not been tested against this repository:
 
 ```bash
 sudo apt update
 sudo apt upgrade -y
-```
-
-Install the required packages:
-
-```bash
 sudo apt install -y python3-venv python3-pip python3-opencv cmake build-essential
 ```
 
-Navigate to the Raspberry Pi directory:
-
-```bash
-cd raspberry_pi
-```
-
-Create a virtual environment:
+A future implementation can create an isolated environment and add its exact pinned requirements:
 
 ```bash
 python3 -m venv --system-site-packages .venv
 source .venv/bin/activate
+python -m pip install -r raspberry_pi/requirements.txt
 ```
 
-Install Python dependencies:
+Because the source tree is not yet present, Raspberry Pi directories, script names, serial devices, and package versions must not be assumed to be final.
 
-```bash
-pip install -r requirements.txt
-```
+### Proposed STM32 integration
 
-### Driver Enrollment
+A future STM32 implementation should:
 
-Create a folder for each authorized driver and add a clear facial image.
+- Configure a UART/USART peripheral with a documented baud rate and GPIO assignment.
+- Parse complete messages instead of assuming one-byte or delimiter-free transfers.
+- Validate message length and timeout behavior.
+- Perform the authorized/unauthorized GPIO action in the STM32 firmware.
+- Add test notes for disconnection, corrupted messages, and reset behavior.
 
-Example:
+## UART communication protocol
 
-```text
-known_faces/
-├── Driver1/
-│   └── face.jpg
-└── Driver2/
-    └── face.jpg
-```
+A short protocol should be agreed between Raspberry Pi and STM32 before implementation.
 
-Generate facial encodings:
-
-```bash
-python enroll.py --known-dir known_faces --output encodings.pkl
-```
-
-### Run Face Recognition
-
-Connect the USB webcam and execute:
-
-```bash
-python face_auth.py --encodings encodings.pkl --serial-port /dev/serial0
-```
-
-The system captures live video, identifies faces, and sends authentication results through UART.
-
-## UART Communication Protocol
-
-The Raspberry Pi sends authentication messages to the STM32.
-
-| UART Message | Description |
+| Proposed message | Meaning |
 |---|---|
 | `AUTH:1` | Authorized driver detected |
-| `AUTH:0` | Unauthorized driver or no valid face detected |
+| `AUTH:0` | Unauthorized driver or no valid match |
 
-**Communication configuration:**
+Potential serial configuration:
 
 - Baud rate: 115200
 - Data bits: 8
 - Parity: None
 - Stop bits: 1
 
-## STM32 Firmware
+The exact GPIO pins, UART peripheral, framing, acknowledgment behavior, and timeout policy remain implementation details and should be verified for the selected STM32 board.
 
-The STM32 firmware is developed using Embedded C and STM32 HAL libraries in STM32CubeIDE.
+## Results and performance
 
-The microcontroller:
-- Receives authentication messages through USART/UART.
-- Processes the received driver authentication status.
-- Controls GPIO outputs based on the received message.
-- Provides an interface for future automotive control integration.
+No source code, dataset, test split, benchmark script, or performance evidence is currently included in this repository.
 
-The included STM32 example uses USART2 and the on-board green LED (PD12) on the STM32F407G-DISC1 as a basic authentication indicator. It must be merged into a CubeIDE-generated project with the appropriate peripherals configured.
+A prior report may describe recognition accuracy, but accuracy should not be represented as an independently reproduced repository result until a model, data source, test procedure, hardware setup, and results are documented here.
 
-## Results and Performance
+Final evaluation should report at least:
 
-The internship report documents approximately **95–97% facial recognition accuracy under stable lighting and environmental conditions** using pre-registered driver profiles.
-
-The prototype was evaluated with variations in:
-- Lighting conditions
-- Facial angles
-- Facial variations
-- Recognition response
-- UART communication reliability
-
-Recognition performance may decrease under poor lighting, facial occlusion, or significant changes in camera angle.
-
-*The reported accuracy is the result stated in the project report, not a guarantee of performance for every deployment or dataset.*
+- Number and diversity of enrolled drivers.
+- Positive and negative test samples.
+- False acceptance and false rejection rates.
+- Recognition latency and UART response time.
+- Lighting, camera distance, angle, and occlusion conditions.
+- Hardware and software versions.
 
 ## Applications
 
-- Driver identification and authentication
-- Automotive access-control prototypes
-- Driver monitoring systems
-- Personalized driver settings
-- Smart vehicle security systems
-- ADAS and embedded vision applications
+- Automotive access-control prototypes.
+- Authorized-driver identification.
+- Personalized vehicle settings.
+- Driver-monitoring and driver-presence research.
+- Smart-vehicle security demonstrations.
+- Embedded vision and biometric-authentication education.
 
 ## Limitations
 
-- Recognition performance depends on lighting and camera positioning.
-- Face coverings and partial occlusions may affect recognition.
-- The prototype does not implement production-grade liveness detection.
-- Biometric data requires secure storage and controlled access.
-- The system is not certified for safety-critical vehicle functions.
+- Recognition quality depends on lighting, pose, camera placement, and image quality.
+- Face coverings, occlusions, aging, and appearance changes may reduce performance.
+- Dlib-based matching is not necessarily production-ready face authentication.
+- The prototype must not be treated as a liveness or anti-spoofing system.
+- Biometric data requires secure storage, access control, retention limits, and informed consent.
+- UART message handling must account for corruption, timeout, and disconnect behavior.
+- This system is not certified for safety-critical automotive security or vehicle control.
 
-## Future Enhancements
+## Roadmap
 
-- Integrate driver drowsiness and eye-blink detection.
-- Improve recognition under low-light conditions.
-- Implement liveness detection to reduce spoofing.
-- Explore optimized deep-learning models for edge deployment.
-- Integrate STM32 with vehicle CAN bus systems.
-- Add authentication event logging and monitoring.
-- Explore personalized driver settings and vehicle integration.
+- [ ] Add Raspberry Pi source code and a pinned dependency manifest.
+- [ ] Add secure driver-enrollment workflow and documented data handling.
+- [ ] Add a test suite and reproducible evaluation dataset or synthetic test procedure.
+- [ ] Add STM32 firmware and board-specific peripheral setup.
+- [ ] Document the UART protocol and failure-handling behavior.
+- [ ] Add representative, licensed demonstration images or videos.
+- [ ] Report hardware, latency, accuracy, false acceptance, and false rejection results.
+- [ ] Add liveness detection and spoof-resistance research.
+- [ ] Improve low-light and variable-pose recognition.
+- [ ] Add encrypted biometric-storage and audit capabilities.
+- [ ] Integrate CAN bus or other automotive interfaces only after system requirements are defined.
+- [ ] Explore edge optimization and privacy-preserving deployment.
 
-## Skills and Technologies Demonstrated
+## Skills and technologies demonstrated
 
 - Embedded Systems
-- Embedded C Programming
-- Python Programming
-- STM32 Microcontroller
+- Embedded C
+- Python
 - Raspberry Pi 5
+- STM32 Microcontroller
 - UART Serial Communication
 - OpenCV
 - Dlib
 - Computer Vision
 - Image Processing
+- Facial Recognition
 - Biometric Authentication
+- Automotive Electronics
 - STM32CubeIDE
 - STM32CubeMX
-- Automotive Electronics
 
-## Project Information
+## Project information
 
 | Field | Details |
 |---|---|
-| Project Title | Facial Recognition-Based Driver Identification in ADAS |
-| Internship Organization | L&T Technology Services |
+| Project title | Facial Recognition-Based Driver Identification in ADAS |
+| Organization | L&T Technology Services |
 | Location | Mysore |
 | Domain | Embedded Systems and Automotive Electronics |
-| Processing Platform | Raspberry Pi 5 |
-| Control Platform | STM32 Microcontroller |
-| Programming Languages | Python and Embedded C |
+| Processing platform | Raspberry Pi 5 |
+| Control platform | STM32 Microcontroller |
+| Programming languages | Python and Embedded C |
 | Communication | UART |
 
-## Acknowledgement
+## References and acknowledgements
 
-This project was developed as part of internship training at **L&T Technology Services, Mysore**, with a focus on embedded systems, computer vision, and automotive applications.
+- OpenCV documentation: https://docs.opencv.org/
+- Dlib: http://dlib.net/
+- Raspberry Pi documentation: https://www.raspberrypi.com/documentation/
+- STM32 and STM32Cube documentation: https://www.st.com/en/microcontrollers-microprocessors/stm32-32-bit-arm-cortex-mcus.html
+- This project was developed as part of internship training at **L&T Technology Services, Mysore**, with a focus on embedded systems, computer vision, and automotive applications.
+
+## License
+
+No license has been selected for original work in this repository. Adding third-party libraries, facial data, firmware, or derivatives does not automatically place this repository under a license unless the terms are explicitly selected and complied with.
+
+## Contributing
+
+Issues and pull requests are welcome. Do not submit private facial data, unlicensed assets, credentials, production secrets, or unsupported benchmark claims.
+
+## Author
+
+**Vivekanand Naik** · [GitHub](https://github.com/vivekanandnaikk) · [LinkedIn](https://www.linkedin.com/in/vivekanand-naik)
 
 ## Disclaimer
 
-This repository is an educational and research prototype. It is not a certified automotive security or safety system. The authentication output must not directly control ignition, braking, steering, or other safety-critical vehicle functions. Appropriate security, privacy, liveness detection, and independent safety mechanisms are required before any real-world deployment.
+This repository is an educational and research prototype. It is not a certified automotive security or safety system. Facial-authentication output must not directly control ignition, braking, steering, or any safety-critical vehicle function.
