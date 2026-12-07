@@ -1,4 +1,4 @@
-# Facial Recognition-Based Driver Identification for ADAS
+# Facial Recognition-Based Driver Identification 
 
 **Internship project:** Real-time driver identification and authentication using facial recognition, with a Raspberry Pi 5 for biometric processing and an STM32 for UART-based embedded control.
 
